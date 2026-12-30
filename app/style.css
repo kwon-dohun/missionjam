@@ -1,8 +1,21 @@
-@import "tailwindcss" source(none);
+@import 'tailwindcss' source(none);
 @source "./*.tsx";
-body{font-family:Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all}
-a:hover,button:hover{opacity:.85;cursor:pointer}
-@media(prefers-reduced-motion:no-preference){
-  .pilot{animation:float 4s ease-in-out infinite alternate}
-  @keyframes float{to{transform:translateY(-2%) rotate(-2deg)}}
+body {
+  font-family: Pretendard, 'Malgun Gothic', sans-serif;
+  word-break: keep-all;
+}
+a:hover,
+button:hover {
+  opacity: 0.85;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pilot {
+    animation: float 4s ease-in-out infinite alternate;
+  }
+  @keyframes float {
+    to {
+      transform: translateY(-2%) rotate(-2deg);
+    }
+  }
 }

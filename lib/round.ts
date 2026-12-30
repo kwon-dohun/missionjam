@@ -10,4 +10,3 @@ export type Round = ReturnType<typeof roundAt> & {
   art: 'plane' | 'plant' | 'ramen'
   now: number
 }
-
