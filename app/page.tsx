@@ -89,10 +89,10 @@ export default function Home() {
           </div>
           <h1 className="my-5 font-black text-[clamp(29px,4.35vw,82px)] tracking-[-.055em] leading-[1.16]">
             <span className="text-yellow-200">
-              {round.title.slice(0, split)}
+              {split < 0 ? round.title : round.title.slice(0, split)}
             </span>
             <br />
-            {round.title.slice(split + 1)}
+            {split < 0 ? '' : round.title.slice(split + 1)}
           </h1>
           <p>한 라운드에 한 작품, 투표는 최대 세 작품까지.</p>
           <div className="mt-9 hidden md:block">

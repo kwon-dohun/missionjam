@@ -9,6 +9,8 @@ try {
   await db.exec(await readFile('db/001.sql', 'utf8'))
   await db.exec(await readFile('db/002.sql', 'utf8'))
   await db.exec(await readFile('db/003.sql', 'utf8'))
+  await db.exec(await readFile('db/004.sql', 'utf8'))
+  await db.exec(await readFile('db/005.sql', 'utf8'))
   if (!remote) {
     const demo = [
       ['비행기가 주인공인 게임을 만들어봐!', 'plane'],

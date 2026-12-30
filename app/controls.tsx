@@ -11,7 +11,7 @@ export function Send({ children }: { children: React.ReactNode }) {
     </button>
   )
 }
-export function Refresh({ end }: { end: number }) {
+export function Refresh({ end, activity }: { end: number; activity?: string }) {
   const router = useRouter()
   const [left, set] = useState('')
   useEffect(() => {
@@ -29,14 +29,35 @@ export function Refresh({ end }: { end: number }) {
     }
     tick()
     const timer = setInterval(tick, 1000)
-    const sync = setInterval(() => {
-      if (!document.hidden) router.refresh()
-    }, 15000)
+    const controller = new AbortController()
+    let pending = false
+    async function check() {
+      if (pending || document.hidden || activity === undefined) return
+      pending = true
+      try {
+        const res = await fetch('/api/activity', {
+          signal: controller.signal,
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const info = await res.json()
+        if (info.start + 28800000 !== end || info.activity !== activity)
+          router.refresh()
+      } catch {
+        /* Retry on the next interval. */
+      } finally {
+        pending = false
+      }
+    }
+    const sync = setInterval(check, 4000)
+    document.addEventListener('visibilitychange', check)
     return () => {
       clearInterval(timer)
       clearInterval(sync)
+      controller.abort()
+      document.removeEventListener('visibilitychange', check)
     }
-  }, [end, router])
+  }, [end, router, activity])
   return <strong className="tabular-nums">{left}</strong>
 }
 export function Upload({ required = false }: { required?: boolean }) {

@@ -1,3 +1,5 @@
+import type { Format } from '../lib/formats'
+import { Flag } from './report'
 import { Discussion } from './discussion'
 import { bookmark } from './actions'
 import { rows } from '../lib/database'
@@ -13,6 +15,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </a>
         <a href="/contest">출품작</a>
         <a href="/archive">아카이브</a>
+        <a href="/inbox">알림</a>
         <a href="/creator">내 프로필</a>
       </nav>
       <main>{children}</main>
@@ -33,6 +36,8 @@ type Work = {
   creator: string
   nickname: string
   asset: string
+  format: Format
+  source_url: string
   description: string
   tools: string[]
   prompt: string
@@ -44,6 +49,7 @@ type Work = {
   medal: number | null
   participants: number | null
   history: { time: string; title: string }[]
+  created_at: Date
   round_start: Date
   topic: string
 }
@@ -66,7 +72,7 @@ export async function entries(
           ? 'e.round_start=$2 and s.place<=10'
           : 'e.round_start=$2'
   return rows<Work>(
-    `select e.id,e.round_start,e.creator,e.title,e.description,e.asset,e.tools,e.publish_prompt,
+    `select e.id,e.created_at,e.round_start,e.creator,e.title,e.description,e.format,e.source_url,case when e.format='image' then '/api/art?id='||e.id||'&v='||extract(epoch from e.updated_at) else e.asset end asset,e.tools,e.publish_prompt,
   case when e.publish_prompt or e.creator=$1 then e.prompt else '' end prompt,
   exists(select 1 from bookmarks b where b.owner_id=$1 and b.entry_id=e.id) saved,r.title topic,p.nickname,l.votes,l.place,s.medal,s.participants,
   exists(select 1 from votes v where v.round_start=e.round_start and v.voter=$1 and v.entry_id=e.id) liked,
@@ -92,17 +98,43 @@ export function Gallery({
     <div className="cards">
       {items.map((a) => (
         <article key={a.id}>
-          <details className="artwork">
-            <summary>
-              <img src={a.asset} alt={a.title} />
-              <b>
-                {a.place}위
-                {a.participants ? ' / ' + a.participants + '개 작품' : ''}
-              </b>
-            </summary>
-            <p>이미지를 누르면 다시 접혀.</p>
-          </details>
+          {a.format === 'image' ? (
+            <details className="artwork">
+              <summary>
+                <img loading="lazy" src={a.asset} alt={a.title} />
+                <b>
+                  {a.place}위
+                  {a.participants ? ' / ' + a.participants + '개 작품' : ''}
+                </b>
+              </summary>
+              <p>이미지를 누르면 다시 접혀.</p>
+            </details>
+          ) : (
+            <a
+              className="outbound"
+              href={a.asset}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+            >
+              <b>{a.place}위</b>
+              <strong>
+                {a.format === 'video'
+                  ? '▶ YouTube에서 보기'
+                  : '외부 작품 열기 ↗'}
+              </strong>
+              <small>{new URL(a.asset).hostname}</small>
+            </a>
+          )}
           <div className="p-5">
+            {a.source_url && (
+              <a
+                href={a.source_url}
+                target="_blank"
+                rel="noreferrer nofollow ugc"
+              >
+                GitHub 소스 ↗
+              </a>
+            )}
             <div className="flex items-center justify-between gap-2">
               <h2>{a.title}</h2>
               <b className="shrink-0">♥ {a.votes}</b>
@@ -165,6 +197,7 @@ export function Gallery({
                 <button>{a.saved ? '✓ 보관 취소' : '＋ 보관함에 저장'}</button>
               </form>
             )}
+            {me && me !== a.creator && <Flag kind="entry" id={a.id} />}
             <Discussion
               entry={a.id}
               member={!!me}

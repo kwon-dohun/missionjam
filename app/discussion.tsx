@@ -1,3 +1,5 @@
+import { viewer } from '../lib/auth'
+import { Flag } from './report'
 import { rows } from '../lib/database'
 import { post } from './actions'
 import { Send } from './controls'
@@ -20,14 +22,15 @@ export async function Discussion({
   readOnly?: boolean
   member: boolean
 }) {
+  const me = await viewer()
   const messages = entry
     ? await rows<Message>(
-        'select c.*,p.nickname from comments c join profiles p on p.id=c.author where entry_id=$1 order by posted_at',
-        [entry],
+        'select c.*,p.nickname from comments c join profiles p on p.id=c.author where entry_id=$1 and not exists(select 1 from blocks b where b.owner_id=$2 and b.target=c.author) order by posted_at',
+        [entry, me || ''],
       )
     : await rows<Message>(
-        'select c.*,p.nickname from chat c join profiles p on p.id=c.author where round_start=$1 order by posted_at desc limit 100',
-        [new Date(start).toISOString()],
+        'select c.*,p.nickname from chat c join profiles p on p.id=c.author where round_start=$1 and not exists(select 1 from blocks b where b.owner_id=$2 and b.target=c.author) order by posted_at desc limit 100',
+        [new Date(start).toISOString(), me || ''],
       )
   function form(parent?: string) {
     return (
@@ -53,6 +56,9 @@ export async function Discussion({
       <div key={m.id} className="py-2">
         <a href={'/creator?id=' + encodeURIComponent(m.author)}>{m.nickname}</a>
         　{m.body}
+        {member && m.author !== me && (
+          <Flag id={m.id} kind={entry ? 'comment' : 'chat'} />
+        )}
       </div>
     )
   }

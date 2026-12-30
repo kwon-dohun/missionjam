@@ -1,3 +1,4 @@
+import { block } from '../operations'
 import { enabled, local, viewer } from '../../lib/auth'
 import { rows } from '../../lib/database'
 import { profile } from '../actions'
@@ -26,6 +27,15 @@ export default async function Creator({
   const [p] = await rows<Profile>('select * from profiles where id=$1', [id])
   const mine = id === me
   if (!p && !mine) return <Shell>등록되지 않은 창작자야.</Shell>
+  const muted =
+    me &&
+    !mine &&
+    (
+      await rows('select 1 from blocks where owner_id=$1 and target=$2', [
+        me,
+        id,
+      ])
+    ).length > 0
   const items = await entries(me || '', 'profile', id),
     wins = items.filter((a) => a.medal)
   const saved =
@@ -38,8 +48,16 @@ export default async function Creator({
           <a href={next === 'submit' ? '/contest?submit=1' : '/contest'}>
             출품작으로 →
           </a>
+          <a href="/inbox">알림 및 설정</a>
           <Logout />
         </div>
+      )}
+      {me && !mine && (
+        <form action={block} className="mb-4">
+          <input type="hidden" name="target" value={id} />
+          {muted && <input type="hidden" name="undo" value="1" />}
+          <button>{muted ? '차단 해제' : '이 사용자의 대화 차단'}</button>
+        </form>
       )}
       {p && (
         <div className="identity">

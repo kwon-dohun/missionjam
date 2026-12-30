@@ -1,4 +1,5 @@
 'use server'
+import { isFormat, normalizeLink } from '../lib/formats'
 import sharp from 'sharp'
 import { viewer } from '../lib/auth'
 import { rows } from '../lib/database'
@@ -66,9 +67,19 @@ export async function submit(form: FormData) {
     start = current(form),
     title = field(form, 'title', 60),
     description = field(form, 'description', 140)
-  const photo = await image(form, 1400).catch(() =>
-    redirect('/contest?submit=1&error=image'),
-  )
+  const format = field(form, 'format')
+  if (!isFormat(format)) redirect('/contest?error=fields')
+  const rawSource = field(form, 'source', 1601),
+    source = normalizeLink(rawSource, 'source')
+  const link =
+    format === 'image' ? '' : normalizeLink(field(form, 'link', 1601), format)
+  if ((rawSource && !source) || (format !== 'image' && !link))
+    redirect('/contest?submit=1&error=link')
+  const photo =
+    link ||
+    (await image(form, 1400).catch(() =>
+      redirect('/contest?submit=1&error=image'),
+    ))
   const tools = Array.from(
     new Set(
       [...form.getAll('ai').map(String), ...field(form, 'tools').split(',')]
@@ -88,15 +99,17 @@ export async function submit(form: FormData) {
     JSON.stringify(tools),
     field(form, 'prompt', 2500),
     String(form.has('publish')),
+    format,
+    source,
   ]
   try {
     const saved = await rows(
       edit
         ? `update entries set title=$3,description=$4,asset=coalesce(nullif($5,''),asset),
-       tools=array(select jsonb_array_elements_text($6::jsonb)), prompt=$7,publish_prompt=$8,updated_at=now()
-       where round_start=$1 and creator=$2 and id=$9 returning id`
-        : `insert into entries(round_start,creator,title,description,asset,tools,prompt,publish_prompt)
-       values($1,$2,$3,$4,$5,array(select jsonb_array_elements_text($6::jsonb)),$7,$8) returning id`,
+       tools=array(select jsonb_array_elements_text($6::jsonb)), prompt=$7,publish_prompt=$8,format=$9,source_url=$10,updated_at=now()
+       where round_start=$1 and creator=$2 and id=$11 returning id`
+        : `insert into entries(round_start,creator,title,description,asset,tools,prompt,publish_prompt,format,source_url)
+       values($1,$2,$3,$4,$5,array(select jsonb_array_elements_text($6::jsonb)),$7,$8,$9,$10) returning id`,
       edit ? [...args, edit] : args,
     )
     if (!saved.length) throw Error()
