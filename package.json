@@ -1,0 +1,41 @@
+{
+  "name": "missionjam",
+  "version": "1.0.0",
+  "description": "8시간마다 새로운 주제로 열리는 창작 콘테스트의 클릭형 웹 목업.",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "tsx --test tests/*.test.ts",
+    "db:setup": "tsx db/setup.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwon-dohun/missionjam.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/kwon-dohun/missionjam/issues"
+  },
+  "homepage": "https://github.com/kwon-dohun/missionjam#readme",
+  "dependencies": {
+    "next": "^16.5.3",
+    "postgres": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
+  },
+  "private": true
+}
